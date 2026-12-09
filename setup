@@ -83,6 +83,9 @@ SKILL_PREFIX_FLAG=0
 TEAM_MODE=0
 NO_TEAM_MODE=0
 PLAN_TUNE_HOOKS_MODE=""   # "" = resolve from env/config/prompt; "yes"/"no" = explicit
+# Optional allowlist of skill directory names (comma-separated). Empty = all skills.
+# Set with --skills review,qa,ship or GSTACK_SKILLS=review,qa,ship. Saves context/tokens.
+SKILL_ALLOWLIST="${GSTACK_SKILLS:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) [ -z "$2" ] && echo "Missing value for --host (expected claude, codex, kiro, factory, opencode, openclaw, hermes, gbrain, or auto)" >&2 && exit 1; HOST="$2"; shift 2 ;;
@@ -95,6 +98,8 @@ while [ $# -gt 0 ]; do
     --plan-tune-hooks)    PLAN_TUNE_HOOKS_MODE="yes"; shift ;;
     --no-plan-tune-hooks) PLAN_TUNE_HOOKS_MODE="no"; shift ;;
     --plan-tune-hooks=*)  PLAN_TUNE_HOOKS_MODE="${1#--plan-tune-hooks=}"; shift ;;
+    --skills) [ -z "$2" ] && echo "Missing value for --skills (comma-separated skill names)" >&2 && exit 1; SKILL_ALLOWLIST="$2"; shift 2 ;;
+    --skills=*) SKILL_ALLOWLIST="${1#--skills=}"; shift ;;
     -q|--quiet) QUIET=1; shift ;;
     *) shift ;;
   esac
@@ -546,6 +551,13 @@ link_claude_skill_dirs() {
       dir_name="$(basename "$skill_dir")"
       # Skip node_modules
       [ "$dir_name" = "node_modules" ] && continue
+      # Honor --skills allowlist when set
+      if [ -n "$SKILL_ALLOWLIST" ]; then
+        case ",$SKILL_ALLOWLIST," in
+          *",$dir_name,"*) ;;
+          *) continue ;;
+        esac
+      fi
       # Use frontmatter name: if present (e.g., run-tests/ with name: test → symlink as "test")
       skill_name=$(grep -m1 '^name:' "$skill_dir/SKILL.md" 2>/dev/null | sed 's/^name:[[:space:]]*//' | tr -d '[:space:]')
       [ -z "$skill_name" ] && skill_name="$dir_name"
