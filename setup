@@ -104,6 +104,17 @@ while [ $# -gt 0 ]; do
     *) shift ;;
   esac
 done
+# Persist the skills allowlist so gstack-upgrade / gstack-relink keep the slim set.
+# Pass --skills all to go back to installing every skill.
+_ALLOWLIST_FILE="$HOME/.gstack/skills-allowlist"
+if [ "$SKILL_ALLOWLIST" = "all" ]; then
+  SKILL_ALLOWLIST=""; rm -f "$_ALLOWLIST_FILE"
+elif [ -n "$SKILL_ALLOWLIST" ]; then
+  mkdir -p "$HOME/.gstack"; printf '%s\n' "$SKILL_ALLOWLIST" > "$_ALLOWLIST_FILE"
+elif [ -f "$_ALLOWLIST_FILE" ]; then
+  SKILL_ALLOWLIST="$(tr -d '[:space:]' < "$_ALLOWLIST_FILE")"
+fi
+export GSTACK_SKILLS="$SKILL_ALLOWLIST"
 
 case "$HOST" in
   claude|codex|kiro|factory|opencode|auto) ;;
@@ -1017,7 +1028,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
     if [ "$SKILL_PREFIX" -eq 1 ]; then
       _OGB_LINK="$INSTALL_SKILLS_DIR/gstack-connect-chrome"
     fi
-    if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
+    if [ -z "$SKILL_ALLOWLIST" ] && { [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; }; then
       _link_or_copy "gstack/open-gstack-browser" "$_OGB_LINK"
     fi
     if [ "$LOCAL_INSTALL" -eq 1 ]; then
@@ -1085,7 +1096,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
       if [ "$SKILL_PREFIX" -eq 1 ]; then
         _OGB_LINK="$INSTALL_SKILLS_DIR/gstack-connect-chrome"
       fi
-      if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
+      if [ -z "$SKILL_ALLOWLIST" ] && { [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; }; then
         _link_or_copy "gstack/open-gstack-browser" "$_OGB_LINK"
       fi
       log "gstack ready (claude)."

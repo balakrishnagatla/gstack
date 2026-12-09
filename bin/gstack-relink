@@ -65,6 +65,11 @@ for skill_dir in "$INSTALL_DIR"/*/; do
   # Skip non-skill directories
   case "$skill" in bin|browse|design|docs|extension|lib|node_modules|scripts|test|.git|.github) continue ;; esac
   [ -f "$skill_dir/SKILL.md" ] || continue
+  # Honor skills allowlist (GSTACK_SKILLS env or ~/.gstack/skills-allowlist)
+  _allow="${GSTACK_SKILLS:-$( [ -f "$HOME/.gstack/skills-allowlist" ] && tr -d '[:space:]' < "$HOME/.gstack/skills-allowlist" )}"
+  if [ -n "$_allow" ]; then
+    case ",$_allow," in *",$skill,"*) ;; *) continue ;; esac
+  fi
 
   if [ "$PREFIX" = "true" ]; then
     # Don't double-prefix directories already named gstack-*
